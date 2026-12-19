@@ -11,7 +11,7 @@ A lightweight, SMS-style APRS web messenger for Raspberry Pi & Linux that connec
 
 ## Quick Setup
 ```bash
-git clone https://https://github.com
+git clone https://github.com/KO4TRB/PacketSMS.git
 cd PacketSMS
 cp config.example.py config.py
 nano config.py   # Add your callsign and 5-digit APRS-IS passcode
