@@ -9,14 +9,11 @@ A lightweight, SMS-style APRS web messenger for Raspberry Pi & Linux that connec
 - **Built-in Web Audio chime** with header mute toggle
 - **Quick-reply macros** for `ANSRVR`, `WXBOT`, and `WHO-IS`
 
-## Quick Setup
+## Quick Install
+
+1. Clone the repository and run the interactive installer:
 ```bash
-git clone https://github.com/KO4TRB/PacketSMS.git
-cd PacketSMS
-cp config.example.py config.py
-nano config.py   # Add your callsign and 5-digit APRS-IS passcode
-python3 -m venv venv
-./venv/bin/pip install flask
-./venv/bin/python app.py
+git clone https://github.com PacketSMS
+./install.sh
 ```
-Open `http://localhost:5050` in your browser.
+2. Launch **PacketSMS** from your desktop icon or run `./launch.sh`.

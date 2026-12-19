@@ -1,7 +1,14 @@
 #!/bin/bash
-cd /home/ko4trb/aprs-chat
-if ! pgrep -f "aprs-chat/app.py" > /dev/null; then
-    /home/ko4trb/aprs-chat/venv/bin/python /home/ko4trb/aprs-chat/app.py > /home/ko4trb/aprs-chat/server.log 2>&1 &
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$DIR"
+if ! pgrep -f "$DIR/app.py" > /dev/null; then
+    "$DIR/venv/bin/python" "$DIR/app.py" > "$DIR/server.log" 2>&1 &
     sleep 1.5
 fi
-chromium --app=http://localhost:5050 &
+if command -v chromium >/dev/null 2>&1; then
+    chromium --app=http://localhost:5050 &
+elif command -v chromium-browser >/dev/null 2>&1; then
+    chromium-browser --app=http://localhost:5050 &
+else
+    xdg-open http://localhost:5050 &
+fi
