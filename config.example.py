@@ -1,0 +1,7 @@
+MY_CALL = "N0CALL-7"
+PASSCODE = "00000"          # Your 5-digit APRS-IS passcode
+DIGI_PATH = "WIDE1-1,WIDE2-1"
+KISS_HOST = "127.0.0.1"
+KISS_PORT = 8001
+APRSIS_HOST = "rotate.aprs2.net"
+APRSIS_PORT = 14580

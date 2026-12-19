@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PacketSMS — {{ my_call }}</title>
+<style>
+:root{--bg:#0f172a;--panel:#1e293b;--border:#334155;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--out:#0284c7;--in:#334155;--ok:#22c55e}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column}
+header{background:var(--panel);padding:10px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.badges{display:flex;gap:8px;align-items:center}
+.badge{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.online{background:rgba(34,197,94,0.2);color:var(--ok)}
+.offline{background:rgba(239,68,68,0.2);color:#ef4444}
+.mode-switch{display:flex;background:var(--bg);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.mode-btn{background:transparent;border:none;color:var(--muted);padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.mode-btn.active{background:var(--accent);color:#000}
+.main{display:flex;flex:1;overflow:hidden}
+.sidebar{width:240px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.new-chat{padding:10px;border-bottom:1px solid var(--border);display:flex;gap:6px}
+.new-chat input{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:6px 8px;border-radius:6px;text-transform:uppercase}
+.new-chat button{background:var(--accent);color:#000;border:none;padding:6px 10px;border-radius:6px;font-weight:700;cursor:pointer}
+.threads{flex:1;overflow-y:auto}
+.thread-item{padding:12px 14px;border-bottom:1px solid var(--border);cursor:pointer}
+.thread-item:hover,.thread-item.active{background:#273549}
+.thread-call{font-weight:700;font-size:15px}
+.thread-preview{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.chat-area{flex:1;display:flex;flex-direction:column}
+.chat-header{padding:10px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:rgba(30,41,59,0.5)}
+.macros{display:flex;gap:6px;flex-wrap:wrap}
+.macro-btn{background:var(--panel);border:1px solid var(--border);color:var(--accent);padding:4px 8px;border-radius:5px;font-size:12px;cursor:pointer}
+.macro-btn:hover{background:var(--border)}
+.messages{flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.bubble{max-width:75%;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.4}
+.bubble.out{align-self:flex-end;background:var(--out);border-bottom-right-radius:2px}
+.bubble.in{align-self:flex-start;background:var(--in);border-bottom-left-radius:2px}
+.meta{font-size:11px;opacity:0.85;margin-top:4px;text-align:right}
+.composer{padding:12px 16px;background:var(--panel);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
+.input-row{display:flex;gap:8px}
+.input-row input{flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:8px;font-size:15px}
+.input-row button{background:var(--accent);color:#000;border:none;padding:0 20px;border-radius:8px;font-weight:700;cursor:pointer}
+.char-bar{font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+</style></head>
+<body>
+<header>
+  <div><strong>PacketSMS</strong> &nbsp;<span style="color:var(--accent)">{{ my_call }}</span></div>
+  <div class="badges">
+    <button id="muteBtn" class="mode-btn active" onclick="toggleMute()" title="Toggle Sound">🔔</button>
+    <div class="mode-switch">
+      <button id="btnIS" class="mode-btn active" onclick="setMode('APRS-IS')">TX: APRS-IS</button>
+      <button id="btnRF" class="mode-btn" onclick="setMode('RF')">TX: RF</button>
+    </div>
+    <div id="isBadge" class="badge offline">APRS-IS Offline</div>
+    <div id="rfBadge" class="badge offline">RF Offline</div>
+  </div>
+</header>
+<div class="main">
+  <div class="sidebar">
+    <div class="new-chat"><input id="newCallInput" placeholder="CALLSIGN-SSID" maxlength="9"><button onclick="startThread()">+</button></div>
+    <div class="threads" id="threadList"></div>
+  </div>
+  <div class="chat-area">
+    <div class="chat-header">
+      <strong id="activePeer">Select or add a callsign</strong>
+      <div class="macros">
+        <button class="macro-btn" onclick="quickFill('ANSRVR', 'CQ WCTN Check-in')">ANSRVR WCTN</button>
+        <button class="macro-btn" onclick="quickFill('WXBOT', 'brief')">WXBOT</button>
+        <button class="macro-btn" onclick="quickFill('WHO-IS', 'KO4TRB')">WHO-IS</button>
+      </div>
+    </div>
+    <div class="messages" id="msgContainer"></div>
+    <div class="composer">
+      <div class="input-row">
+        <input id="msgInput" placeholder="Type APRS message (max 67 chars)..." maxlength="67" onkeydown="if(event.key==='Enter') sendMessage()">
+        <button id="sendBtn" onclick="sendMessage()">Send APRS-IS</button>
+      </div>
+      <div class="char-bar"><span>Connected to aprs.fi network & Direwolf KISS • Auto-ACK enabled</span><span id="charCount">0 / 67</span></div>
+    </div>
+  </div>
+</div>
+<script>
+let lastMaxId = null;
+let soundEnabled = true;
+
+function toggleMute() {
+  soundEnabled = !soundEnabled;
+  const b = document.getElementById("muteBtn");
+  b.textContent = soundEnabled ? "🔔" : "🔇";
+  b.className = "mode-btn" + (soundEnabled ? " active" : "");
+  if (soundEnabled) playChime();
+}
+
+function playChime() {
+  if (!soundEnabled) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [659.25, 880].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.12);
+      gain.gain.setValueAtTime(0.15, ctx.currentTime + idx * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.12 + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.12);
+      osc.stop(ctx.currentTime + idx * 0.12 + 0.35);
+    });
+  } catch (e) {}
+}
+
+let currentPeer = "";
+let appState = { threads: {}, tx_mode: "APRS-IS" };
+const msgInput = document.getElementById("msgInput");
+msgInput.addEventListener("input", () => { document.getElementById("charCount").textContent = `${msgInput.value.length} / 67`; });
+async function setMode(mode) { await fetch("/api/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode }) }); pollState(); }
+function startThread() {
+  const input = document.getElementById("newCallInput");
+  const call = input.value.trim().toUpperCase();
+  if (!call) return;
+  if (!appState.threads[call]) appState.threads[call] = [];
+  currentPeer = call; input.value = ""; render();
+}
+function quickFill(call, text) {
+  if (!appState.threads[call]) appState.threads[call] = [];
+  currentPeer = call; msgInput.value = text;
+  document.getElementById("charCount").textContent = `${msgInput.value.length} / 67`;
+  render(); msgInput.focus();
+}
+async function sendMessage() {
+  if (!currentPeer) return alert("Enter or select a destination callsign first.");
+  const text = msgInput.value.trim();
+  if (!text) return;
+  msgInput.value = ""; document.getElementById("charCount").textContent = "0 / 67";
+  await fetch("/api/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: currentPeer, text }) });
+  pollState();
+}
+function statusIcon(s) { return s==="acked"?"✓ ACK":s==="retrying"?"↻ Sending...":s==="unacked"?"⚠ No ACK":s==="tx_error"?"✕ Link Offline":""; }
+function render() {
+  const list = document.getElementById("threadList"); list.innerHTML = "";
+  const peers = Object.keys(appState.threads);
+  if (!currentPeer && peers.length > 0) currentPeer = peers[peers.length - 1];
+  peers.forEach(peer => {
+    const msgs = appState.threads[peer]; const last = msgs[msgs.length - 1];
+    const div = document.createElement("div");
+    div.className = "thread-item" + (peer === currentPeer ? " active" : "");
+    div.onclick = () => { currentPeer = peer; render(); };
+    div.innerHTML = `<div class="thread-call">${peer}</div><div class="thread-preview">${last ? last.body : "New conversation"}</div>`;
+    list.appendChild(div);
+  });
+  document.getElementById("activePeer").textContent = currentPeer ? `Chat with ${currentPeer}` : "Select or add a callsign";
+  const box = document.getElementById("msgContainer"); box.innerHTML = "";
+  (appState.threads[currentPeer] || []).forEach(m => {
+    const b = document.createElement("div"); b.className = `bubble ${m.dir}`;
+    b.innerHTML = `<div>${m.body}</div><div class="meta">[${m.via}] ${m.ts} ${m.dir === 'out' ? '• ' + statusIcon(m.status) : ''}</div>`;
+    box.appendChild(b);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+async function pollState() {
+  try {
+    const res = await fetch("/api/state"); const data = await res.json();
+    const isB = document.getElementById("isBadge");
+    isB.textContent = data.is_connected ? "APRS-IS Online" : "APRS-IS Offline";
+    isB.className = "badge " + (data.is_connected ? "online" : "offline");
+    const rfB = document.getElementById("rfBadge");
+    rfB.textContent = data.rf_connected ? "RF Online" : "RF Offline";
+    rfB.className = "badge " + (data.rf_connected ? "online" : "offline");
+    document.getElementById("btnIS").className = "mode-btn" + (data.tx_mode === "APRS-IS" ? " active" : "");
+    document.getElementById("btnRF").className = "mode-btn" + (data.tx_mode === "RF" ? " active" : "");
+    document.getElementById("sendBtn").textContent = `Send ${data.tx_mode}`;
+    const allMsgs = Object.values(data.threads || {}).flat();
+    const maxId = allMsgs.reduce((m, x) => Math.max(m, x.id || 0), 0);
+    if (lastMaxId !== null && maxId > lastMaxId) {
+      if (allMsgs.some(x => x.id > lastMaxId && x.dir === "in")) playChime();
+    }
+    lastMaxId = maxId;
+    appState.threads = { ...appState.threads, ...data.threads };
+    render();
+  } catch (e) {}
+}
+setInterval(pollState, 2000); pollState();
+</script></body></html>
