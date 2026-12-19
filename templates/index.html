@@ -43,6 +43,7 @@ header{background:var(--panel);padding:10px 18px;border-bottom:1px solid var(--b
 <header>
   <div><strong>PacketSMS</strong> &nbsp;<span style="color:var(--accent)">{{ my_call }}</span></div>
   <div class="badges">
+    <button id="bcnBtn" class="mode-btn active" onclick="toggleBeacon()" title="Toggle Auto-Beacon">📍 Beacon: ON</button>
     <button id="muteBtn" class="mode-btn active" onclick="toggleMute()" title="Toggle Sound">🔔</button>
     <div class="mode-switch">
       <button id="btnIS" class="mode-btn active" onclick="setMode('APRS-IS')">TX: APRS-IS</button>
@@ -79,6 +80,19 @@ header{background:var(--panel);padding:10px 18px;border-bottom:1px solid var(--b
 <script>
 let lastMaxId = null;
 let soundEnabled = true;
+
+async function toggleBeacon() {
+  const res = await fetch("/api/beacon/toggle", { method: "POST" });
+  const data = await res.json();
+  updateBeaconUI(data.enabled);
+}
+
+function updateBeaconUI(enabled) {
+  const b = document.getElementById("bcnBtn");
+  if (!b) return;
+  b.textContent = enabled ? "📍 Beacon: ON" : "📍 Beacon: OFF";
+  b.className = "mode-btn" + (enabled ? " active" : "");
+}
 
 function toggleMute() {
   soundEnabled = !soundEnabled;
@@ -167,6 +181,7 @@ async function pollState() {
     document.getElementById("btnIS").className = "mode-btn" + (data.tx_mode === "APRS-IS" ? " active" : "");
     document.getElementById("btnRF").className = "mode-btn" + (data.tx_mode === "RF" ? " active" : "");
     document.getElementById("sendBtn").textContent = `Send ${data.tx_mode}`;
+    if (typeof data.beacon_enabled !== "undefined") updateBeaconUI(data.beacon_enabled);
     const allMsgs = Object.values(data.threads || {}).flat();
     const maxId = allMsgs.reduce((m, x) => Math.max(m, x.id || 0), 0);
     if (lastMaxId !== null && maxId > lastMaxId) {

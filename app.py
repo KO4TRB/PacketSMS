@@ -163,6 +163,34 @@ def aprsis_listener():
 @app.route("/")
 def index(): return render_template("index.html", my_call=MY_CALL)
 
+
+try:
+    from config import LAT, LON, SYMBOL_TABLE, SYMBOL_CODE, BEACON_COMMENT, BEACON_INTERVAL_MIN
+except Exception:
+    LAT, LON, SYMBOL_TABLE, SYMBOL_CODE, BEACON_COMMENT, BEACON_INTERVAL_MIN = "3628.52N", "08107.70W", "/", "-", "PacketSMS", 30
+
+beacon_enabled = True
+
+def send_position_beacon():
+    if not LAT or not LON:
+        return False
+    pkt = f"!{LAT}{SYMBOL_TABLE}{LON}{SYMBOL_CODE}{BEACON_COMMENT}"
+    return send_via_mode(pkt, tx_mode)
+
+def beacon_worker():
+    while True:
+        interval = BEACON_INTERVAL_MIN if (BEACON_INTERVAL_MIN and BEACON_INTERVAL_MIN > 0) else 30
+        time.sleep(interval * 60)
+        if beacon_enabled:
+            send_position_beacon()
+
+@app.route("/api/beacon/toggle", methods=["POST"])
+def toggle_beacon():
+    global beacon_enabled
+    beacon_enabled = not beacon_enabled
+    sent = send_position_beacon() if beacon_enabled else False
+    return jsonify({"enabled": beacon_enabled, "sent": sent})
+
 @app.route("/api/mode", methods=["POST"])
 def set_mode():
     global tx_mode
@@ -178,7 +206,7 @@ def get_state():
     threads = {}
     for r in rows:
         threads.setdefault(r[1], []).append({"id": r[0], "peer": r[1], "dir": r[2], "body": r[3], "msg_id": r[4], "status": r[5], "via": r[6], "ts": r[7]})
-    return jsonify({"rf_connected": kiss_sock is not None, "is_connected": aprsis_sock is not None, "tx_mode": tx_mode, "my_call": MY_CALL, "threads": threads})
+    return jsonify({"rf_connected": kiss_sock is not None, "is_connected": aprsis_sock is not None, "tx_mode": tx_mode, "beacon_enabled": beacon_enabled, "my_call": MY_CALL, "threads": threads})
 
 @app.route("/api/send", methods=["POST"])
 def send_msg():
@@ -196,6 +224,7 @@ def send_msg():
     return jsonify({"ok": sent})
 
 if __name__ == "__main__":
+    threading.Thread(target=beacon_worker, daemon=True).start()
     init_db()
     threading.Thread(target=kiss_listener, daemon=True).start()
     threading.Thread(target=aprsis_listener, daemon=True).start()
