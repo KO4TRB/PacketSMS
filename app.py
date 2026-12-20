@@ -1,3 +1,4 @@
+import engine_db
 import socket, threading, time, sqlite3, re
 from datetime import datetime
 from flask import Flask, render_template, request, jsonify
@@ -14,7 +15,7 @@ except ImportError:
     pass
 
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder="/home/ko4trb/aprs-chat/static")
 kiss_sock = aprsis_sock = None
 kiss_lock, aprsis_lock = threading.Lock(), threading.Lock()
 tx_mode = "APRS-IS"
@@ -116,7 +117,7 @@ def handle_kiss_frame(frame):
         idx += 7
         if last: break
     if len(addrs) >= 2 and idx + 2 <= len(ax25):
-        process_aprs_info(addrs[1], ax25[idx+2:].decode("ascii", errors="ignore").strip(), "RF")
+        info = ax25[idx+2:].decode("ascii", errors="ignore").strip(); digis = ",".join(addrs[2:]); engine_db.decode_and_store("RF", f"{addrs[1]}>{addrs[0]}{("," + digis) if digis else ""}:{info}"); process_aprs_info(addrs[1], info, "RF")
 
 def kiss_listener():
     global kiss_sock
@@ -148,13 +149,13 @@ def aprsis_listener():
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             s.connect((APRSIS_HOST, APRSIS_PORT))
-            s.sendall(f"user {MY_CALL} pass {PASSCODE} vers PiAPRSChat 1.0 filter g/{my_base}*\r\n".encode("ascii"))
+            s.sendall(f"user {MY_CALL} pass {PASSCODE} vers PiAPRSChat 1.0 filter g/{my_base}* r/36.47/-81.13/50\r\n".encode("ascii"))
             with aprsis_lock: aprsis_sock = s
             print(f"[Connected] APRS-IS at {APRSIS_HOST}:{APRSIS_PORT}")
             for line in s.makefile("r", encoding="ascii", errors="ignore"):
                 line = line.strip()
                 if line and not line.startswith("#") and ">" in line and ":" in line:
-                    process_aprs_info(line.split(">", 1)[0].strip().upper(), line.split(":", 1)[1], "APRS-IS")
+                    engine_db.decode_and_store("APRS-IS", line); process_aprs_info(line.split(">", 1)[0].strip().upper(), line.split(":", 1)[1], "APRS-IS")
         except Exception as e:
             print(f"[APRS-IS Reconnecting] {e}")
             with aprsis_lock: aprsis_sock = None
@@ -223,9 +224,11 @@ def send_msg():
     if sent: threading.Thread(target=retry_worker, args=(rid, peer, payload, msg_id, tx_mode), daemon=True).start()
     return jsonify({"ok": sent})
 
+import routes_extra; routes_extra.register_routes(app); routes_extra.register_tile_cache(app); routes_extra.register_tracks(app); routes_extra.register_objects(app); routes_extra.register_delete_chat(app); routes_extra.register_bulletins(app)
 if __name__ == "__main__":
     threading.Thread(target=beacon_worker, daemon=True).start()
     init_db()
+    engine_db.init_extra_tables()
     threading.Thread(target=kiss_listener, daemon=True).start()
     threading.Thread(target=aprsis_listener, daemon=True).start()
     app.run(host="0.0.0.0", port=5050, debug=False)

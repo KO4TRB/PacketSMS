@@ -1,5 +1,7 @@
 venv/
 __pycache__/
-*.db
-server.log
 config.py
+*.db
+*.bak
+server.log
+tiles/

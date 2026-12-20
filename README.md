@@ -18,3 +18,9 @@ cd PacketSMS
 ./install.sh
 ```
 2. Launch **PacketSMS** from your desktop icon or run `./launch.sh`.
+
+## What's New in v1.2
+- **Full APRS Packet Engine (`aprslib`):** Decodes positions, Mic-E, weather (`WX`), telemetry, objects, and bulletins.
+- **Live & Offline Map (Leaflet):** Auto-caches viewed OpenStreetMap tiles locally (`tiles/`) for off-grid POTA & emergency ops.
+- **Tactical APRS Objects & Range Rings:** Click anywhere on the map to drop/kill APRS Objects (`;`), view 5/15/30 mi RF rings, and track station breadcrumb trails.
+- **Stations, Weather & Bulletins:** Live distance/bearing sorting, °F/mph weather readouts, `BLN0`–`BLN9` / `NWS` bulletins, and raw TNC2 packet monitor.
