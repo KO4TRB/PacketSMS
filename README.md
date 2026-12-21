@@ -13,7 +13,7 @@ A lightweight, SMS-style APRS web messenger for Raspberry Pi & Linux that connec
 
 1. Clone the repository and run the interactive installer:
 ```bash
-git clone https://github.com
+git clone https://github.com/KO4TRB/PacketSMS.git
 cd PacketSMS
 ./install.sh
 ```
