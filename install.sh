@@ -9,7 +9,7 @@ echo "       PacketSMS Interactive Setup        "
 echo "=========================================="
 
 read -p "Enter your Callsign-SSID (e.g. N0CALL-7): " CALLSIGN
-CALLSIGN=$(echo "$CALLSIGN" | tr '[:slower:]' '[:upper:]')
+CALLSIGN=$(echo "$CALLSIGN" | tr '[:lower:]' '[:upper:]')
 BASE_CALL=$(echo "$CALLSIGN" | cut -d'-' -f1)
 
 CALC_PASS=$(python3 -c "c='$BASE_CALL'; h=0x73e2; [h:=h^(ord(c[i])<<8 if i%2==0 else ord(c[i])) for i in range(len(c))]; print(h&0x7fff)")
