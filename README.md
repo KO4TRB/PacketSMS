@@ -13,11 +13,27 @@ A lightweight, SMS-style APRS web messenger for Raspberry Pi & Linux that connec
 
 1. Clone the repository and run the interactive installer:
 ```bash
-git clone https://github.com/KO4TRB/PacketSMS.git
+git clone https://github.com
 cd PacketSMS
 ./install.sh
 ```
 2. Launch **PacketSMS** from your desktop icon or run `./launch.sh`.
+
+## Viewing on Your Phone (iPhone & Android)
+
+**PacketSMS** runs a web server on port `5050` across your local network (`0.0.0.0:5050`), so you can use it from any phone or tablet on the same Wi-Fi network or Raspberry Pi field hotspot:
+
+1. **Start PacketSMS** on your Pi via the desktop icon, `./launch.sh`, or in the background:
+   ```bash
+   nohup ./venv/bin/python app.py > server.log 2>&1 &
+   ```
+2. **Connect to the Same Network:** Ensure your phone and Raspberry Pi are connected to the same home Wi-Fi or portable hotspot.
+3. **Open in Mobile Browser:** Open Safari (iPhone) or Chrome (Android) and enter:
+   - `http://<PI-IP-ADDRESS>:5050` *(find your Pi's IP by running `hostname -I` on the Pi)*
+   - Or `http://<PI-HOSTNAME>.local:5050` *(e.g., `http://raspberrypi.local:5050`)*
+4. **Add to Home Screen (Recommended):**
+   - **iPhone (Safari):** Tap the **Share** icon (`↑`) -> **Add to Home Screen**.
+   - **Android (Chrome):** Tap the **Menu** icon (`⋮`) -> **Add to Home screen**.
 
 ## What's New in v1.2
 - **Full APRS Packet Engine (`aprslib`):** Decodes positions, Mic-E, weather (`WX`), telemetry, objects, and bulletins.
