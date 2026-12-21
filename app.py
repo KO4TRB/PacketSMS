@@ -15,7 +15,7 @@ except ImportError:
     pass
 
 
-app = Flask(__name__, static_folder="/home/ko4trb/aprs-chat/static")
+app = Flask(__name__, static_folder="static")
 kiss_sock = aprsis_sock = None
 kiss_lock, aprsis_lock = threading.Lock(), threading.Lock()
 tx_mode = "APRS-IS"
